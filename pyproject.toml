@@ -45,6 +45,13 @@ exclude_lines = [
     "raise NotImplementedError",
 ]
 
+[tool.uv]
+constraint-dependencies = [
+    # litellm 1.82.7 and 1.82.8 contain a malicious .pth file that steals credentials
+    # https://github.com/BerriAI/litellm/issues/24512
+    "litellm<=1.82.6",
+]
+
 # Use only JFrog Artifactory; public PyPI is disabled.
 # Auth: UV_INDEX_JFROG_USERNAME + UV_INDEX_JFROG_PASSWORD, or keyring/netrc for fsaiartifact.jfrog.io.
 # Fail fast on Xray blocks: export UV_HTTP_TIMEOUT=5 (uv retries 3×, so ~15s max per request)
