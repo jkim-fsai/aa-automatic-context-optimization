@@ -1,0 +1,1 @@
+{"type": "metadata", "run_id": "20260218_090751", "timestamp": "2026-02-18T09:08:03.149865", "status": "started", "trainset_size": 90447, "valset_size": 3700, "testset_size": 3705, "optimizer": "gepa", "model": "openai/gpt-4.1-nano", "auto": "medium", "num_threads": 25, "reflection_model": "openai/gpt-4.1", "reflection_minibatch_size": 3}
