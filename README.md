@@ -6,10 +6,16 @@ Dependencies are installed from JFrog Artifactory only (public PyPI is disabled)
 
 ### Xray blocking (not network timeout)
 
+The PyPI repositories behind **fsai-private-py-AUS-virtual** (and their caches) are now in **Xray Indexed Resources** with automatic indexing. New packages pulled via `uv add` / `uv sync` / `pip install` through JFrog should be indexed and scanned automatically, so "unindexed" timeouts should be rare.
+
+**Retry:** If `uv sync` or `uv add` fails or hangs (e.g. timeout on an unindexed package), **retry after a short delay**. New packages are indexed on first request; a retry may succeed once the artifact is indexed.
+
+**Admin warning:** Ensure packages are not vulnerable. If vulnerable packages are allowed through, that can lead to Xray scanning being stopped for the repo. Prefer pinning to versions that are scanned and have no (or accepted) issues.
+
 Failures that look like "operation timed out" when fetching a wheel are often **JFrog Xray blocking** the download:
 
 - **Unscanned artifacts**: If the artifact is not yet indexed in Xray, "Block unscanned artifacts" can block the download; the client may see a timeout instead of a clear error ([JFrog doc](https://jfrog.com/help/r/xray-how-to-prevent-pypi-client-or-other-clients-timeout-when-block-unscanned-artifacts-is-enabled)).
-- **Vulnerable artifacts**: If the artifact was scanned and has violations (e.g. High severity), Xray blocks the download.
+- **Vulnerable artifacts**: If the artifact was scanned and has violations (e.g. High severity), Xray blocks the download (403).
 
 To verify a specific artifact (e.g. virtualenv) use the JFrog CLI:
 
@@ -23,7 +29,7 @@ jf xr curl -s -XPOST "/api/v1/summary/artifact" -H "Content-Type: application/js
 
 If a version is blocked or unscanned, pin a version that is scanned and allowed by your policy, or ask your JFrog/Xray admin to scan the repo or adjust block-unscanned behavior.
 
-**watchdog (streamlit):** The only `watchdog` 6.0.0 cp311 macos wheel in the cache is **unscanned** in Xray, so `uv sync` / `uv add streamlit` can time out on it. There is no older cp311 macos version to pin to. See below for triggering scans as non-admin; otherwise ask your JFrog/Xray admin to scan the cache or add it to Xray indexing. Streamlit works without watchdog (falls back to polling).
+**If you still hit timeouts on a specific package:** The cache is in Xray Indexed Resources, so new artifacts should be indexed after first request. If a package still fails (unindexed or vulnerable), pin to a version that is indexed and has no issues (see `jf` commands below), or use the local-wheel workaround only when necessary — avoid vendoring unscanned wheels long-term so Xray can enforce policy.
 
 #### What you can do as non-admin (Options 1 & 2)
 
@@ -41,37 +47,30 @@ jf audit --python
 Docs: [LaunchPad – how to run jf scan / jf audit locally](https://futuresecureai.atlassian.net/wiki/spaces/LaunchPad/pages/1144914071).
 
 **Option 2: `POST /api/v1/scanArtifact` (when repo is indexed)**
-Requires “Manage Components” permission (not full admin), but **only works for artifacts in repos that are already in Xray’s Indexed Resources**. If the PyPI cache repo is not indexed (typical), this returns `{"error":"Failed to scan component"}`.
+Requires “Manage Components” permission (not full admin), but **only works for artifacts in repos that are already in Xray’s Indexed Resources**. The PyPI cache is now indexed, so this may succeed for existing artifacts.
 
 ```bash
 jf xr curl -s -XPOST "/api/v1/scanArtifact" -H "Content-Type: application/json" \
   -d '{"checksums":["6eb11feb5a0d452ee41f824e271ca311a09e250441c262ca2fd7ebcf2461a06c"]}'
 ```
 
-**Sustainable fix (one-time admin request)**
-Server-side scanning requires: (1) repository indexing (admin-only), (2) a security policy, (3) a watch linking the policy to the repo. Ask your admin to add the PyPI cache repo to **Xray → Settings → Indexed Resources**. After that, new artifacts are indexed and scanned automatically.
+**Indexing status:** The PyPI cache repo has been added to Xray Indexed Resources (one-time admin change). New packages are indexed and scanned automatically. If you need to request changes or access: FPS board <https://futuresecureai.atlassian.net/jira/software/c/projects/FPS/boards/25>; Confluence: [indexing + policy + watch](https://futuresecureai.atlassian.net/wiki/spaces/DT/pages/1030520835), [access request process](https://futuresecureai.atlassian.net/wiki/spaces/DS/pages/694943772).
 
-- Raise on FPS board: <https://futuresecureai.atlassian.net/jira/software/c/projects/FPS/boards/25>
-- Confluence: [indexing + policy + watch](https://futuresecureai.atlassian.net/wiki/spaces/DT/pages/1030520835), [access request process](https://futuresecureai.atlassian.net/wiki/spaces/DS/pages/694943772)
+#### Removing the `local_wheels` workaround
 
-#### Workaround: use streamlit now (local watchdog wheel)
+If you used the workaround (watchdog wheel in `local_wheels/`) while the cache wasn’t indexed, you can switch back to JFrog-only now that the repo is in Xray Indexed Resources:
 
-So that `uv add streamlit` (or `uv sync` with streamlit in `pyproject.toml`) works without waiting for the cache to be indexed, satisfy `watchdog` from a **local wheel** downloaded from public PyPI. Then the resolver uses that instead of the blocked artifact in JFrog.
+1. **If you added the path dependency** (e.g. `uv add ./local_wheels/watchdog-....whl`), remove that line from `pyproject.toml` so watchdog is no longer a path dependency.
+2. **Delete the folder:**
+   `rm -rf local_wheels`
+3. **Re-resolve and sync from JFrog:**
+   `uv lock && uv sync`
 
-```bash
-# 1. Download the watchdog wheel from public PyPI (one-time)
-mkdir -p local_wheels
-curl -L -o local_wheels/watchdog-6.0.0-cp311-cp311-macosx_10_9_universal2.whl \
-  "https://files.pythonhosted.org/packages/e0/24/d9be5cd6642a6aa68352ded4b4b10fb0d7889cb7f45814fb92cecd35f101/watchdog-6.0.0-cp311-cp311-macosx_10_9_universal2.whl"
+If `uv sync` still times out on watchdog (or another package), that artifact may not be indexed yet; retry after a short delay or confirm with your admin. Avoid adding unscanned wheels back into `local_wheels` so Xray can enforce policy.
 
-# 2. Add the local wheel so the resolver uses it (cp311 macos only; adjust path for other platforms)
-uv add ./local_wheels/watchdog-6.0.0-cp311-cp311-macosx_10_9_universal2.whl
+#### Fallback: local wheel (only if a package still won’t download from JFrog)
 
-# 3. Add streamlit (or run uv sync if streamlit is already in pyproject.toml)
-uv add streamlit
-```
-
-`local_wheels/` is in `.gitignore` so the wheel is not committed. On other platforms (e.g. Linux, Windows or different Python), download the matching wheel from PyPI and add it the same way.
+If a specific package still fails (unindexed or blocked) and you need to unblock temporarily, you can satisfy it from a **local wheel** downloaded from public PyPI (e.g. into `local_wheels/`), then `uv add ./local_wheels/<package>-<version>-....whl`. Prefer fixing indexing/vulnerability so you don’t rely on this long-term. `local_wheels/` is in `.gitignore` so wheels are not committed.
 
 **Fail fast:** Timeouts are usually Xray blocks, not slow networks. Use a short HTTP timeout so blocked fetches fail quickly. uv retries 3× per request; with a 5s timeout that’s ~15s max per package (default 30s timeout × 3 ≈ 90s):
 

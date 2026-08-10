@@ -1,0 +1,9 @@
+{"type": "metadata", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:32:54.338323", "status": "started", "trainset_size": 90447, "valset_size": 3700, "testset_size": 3705, "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:13.285353", "trial": 10, "score": 67.32432432432432, "parameters": "GEPA Iteration 10", "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:22.225134", "trial": 17, "score": 66.10810810810811, "parameters": "GEPA Iteration 17", "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:22.228842", "trial": 17, "score": 67.32432432432432, "parameters": "GEPA Iteration 17", "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:31.172764", "trial": 24, "score": 66.5945945945946, "parameters": "GEPA Iteration 24", "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:31.176811", "trial": 24, "score": 67.32432432432432, "parameters": "GEPA Iteration 24", "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:40.225286", "trial": 26, "score": 66.75675675675676, "parameters": "GEPA Iteration 26", "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:40.228828", "trial": 26, "score": 67.32432432432432, "parameters": "GEPA Iteration 26", "optimizer": "gepa"}
+{"type": "trial", "run_id": "20260217_163242", "timestamp": "2026-02-17T16:33:50.246442", "trial": 33, "score": 67.86486486486486, "parameters": "GEPA Iteration 33", "optimizer": "gepa"}

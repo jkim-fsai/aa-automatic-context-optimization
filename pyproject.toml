@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "icecream",
     "dspy>=3.1.3",
     "datasets",
     # Pin so resolver uses 23.0.0 (indexed in Xray, no issues). 23.0.1 is unscanned → block → timeout.
@@ -52,10 +53,15 @@ constraint-dependencies = [
     "litellm<=1.82.6",
 ]
 
-# Use only JFrog Artifactory; public PyPI is disabled.
+# Use only JFrog Artifactory; public PyPI is disabled. This index is the sole default.
 # Auth: UV_INDEX_JFROG_USERNAME + UV_INDEX_JFROG_PASSWORD, or keyring/netrc for fsaiartifact.jfrog.io.
-# Fail fast on Xray blocks: export UV_HTTP_TIMEOUT=5 (uv retries 3×, so ~15s max per request)
+# Do not set UV_INDEX / UV_EXTRA_INDEX_URL to add public PyPI. Fail fast on Xray: UV_HTTP_TIMEOUT=5
 [[tool.uv.index]]
 name = "jfrog"
 url = "https://fsaiartifact.jfrog.io/artifactory/api/pypi/fsai-private-py-AUS-virtual/simple"
 default = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+]
